@@ -23,6 +23,21 @@
      '<div><section class="panel"><h2>Details</h2><dl class="kv"><dt>Facility type</dt><dd>'+esc(D.typeMap[c.type])+'</dd><dt>Area</dt><dd>'+(c.area?esc(c.area):NS)+'</dd><dt>Address</dt><dd>'+(c.address?esc(c.address):NS)+'</dd><dt>Languages</dt><dd>'+(c.langs.length?esc(c.langs.join(', ')):NS)+'</dd><dt>Website</dt><dd>'+(c.website?link(c.website,host(c.website)):NS)+'</dd><dt>Prices</dt><dd>'+price+'</dd>'+
      (c.dha&&(c.dha.ps||c.dha.derm)?'<dt>DHA registry</dt><dd>'+c.dha.ps+' plastic surgery and '+c.dha.derm+' dermatology licences registered across the licensed name(s)</dd>':'')+'</dl></section>'+
      '<section class="panel"><h2>Sources</h2><ol class="sources">'+c.sources.map(function(s){ var lb=s.l||host(s.u); if(/^Official site page$/.test(lb)){ try{ var U=new URL(s.u); lb='Official site: '+U.hostname.replace(/^www\./,'')+decodeURI(U.pathname).replace(/\/$/,''); }catch(e){} } return '<li>'+link(s.u,lb)+'</li>'; }).join('')+'</ol><p class="small muted">Checked '+esc(c.checked)+'. Listings are in alphabetical order. Inclusion is not an endorsement.</p></section></div></div>';
+    var pageUrl='https://antiaging.ae/clinic.html?id='+encodeURIComponent(c.id);
+    var typ=c.type==='hospital'?'Hospital':(c.type==='clinic'?'MedicalClinic':'MedicalBusiness');
+    var addr={}; addr['@type']='PostalAddress'; addr.addressRegion=c.emirate; addr.addressCountry='AE';
+    if(c.area) addr.addressLocality=c.area;
+    if(c.address) addr.streetAddress=c.address;
+    var ld={}; ld['@context']='https://schema.org'; ld['@type']=typ; ld.name=c.name; ld.url=pageUrl; ld.address=addr;
+    if(c.website) ld.sameAs=c.website;
+    var crumbs={}; crumbs['@context']='https://schema.org'; crumbs['@type']='BreadcrumbList';
+    crumbs.itemListElement=[
+      {'@type':'ListItem',position:1,name:'Home',item:'https://antiaging.ae/'},
+      {'@type':'ListItem',position:2,name:c.emirate,item:'https://antiaging.ae/index.html?emirate='+encodeURIComponent(c.emirate)+'#directory'},
+      {'@type':'ListItem',position:3,name:c.name,item:pageUrl}
+    ];
+    function addLd(obj){ var sc=document.createElement('script'); sc.type='application/ld+json'; sc.textContent=JSON.stringify(obj); document.head.appendChild(sc); }
+    addLd(ld); addLd(crumbs);
     AA.bindCompare(root);
   }).catch(function(){ root.innerHTML='<p>Sorry, this listing could not be loaded.</p>'; });
 })();
