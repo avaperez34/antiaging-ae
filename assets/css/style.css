@@ -81,3 +81,6 @@ fieldset{border:0;padding:0;margin:0}.chk{display:flex;align-items:center;gap:8p
 @media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 .cmp-count[hidden]{display:none}#directory{scroll-margin-top:84px}
 .cmp{table-layout:fixed}.cmp tbody th{width:170px}.cmp thead th:first-child{width:170px}
+
+.network{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}
+.network img{width:32px;height:auto;background:#fff;border-radius:7px;padding:2px 3px;flex:none}
