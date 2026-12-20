@@ -146,7 +146,7 @@ function prepare(j){
 }
 function loc(c){ return [c.area,c.emirate].filter(Boolean).join(', '); }
 function line(c,D){ var ev={register:'in regulator register',site:'licence stated on clinic site',permit:'regulator advertising approval',news:'regulator announcement',accredited:'accreditation'}[c.evidence[0].k]; return loc(c)+' \u00b7 '+D.typeMap[c.type]+' \u00b7 '+c.regulator+(ev?' ('+ev+')':'')+(c.jci?' \u00b7 JCI':''); }
-function res(c,D){ return '<a class="inf-res" href="clinic.html?id='+encodeURIComponent(c.id)+'"><b>'+esc(c.name)+'</b><span>'+esc(line(c,D))+'</span></a>'; }
+function res(c,D){ return '<a class="inf-res" href="'+(/^ar\b/i.test(document.documentElement.lang||'')?'/ar/':'/')+'clinic/'+encodeURIComponent(c.id)+'.html"><b>'+esc(c.name)+'</b><span>'+esc(line(c,D))+'</span></a>'; }
 function intHtml(c){ return c.length? '<div class="inf-int">'+c.map(function(x){return '<span>'+esc(x)+'</span>';}).join('')+'</div>' : ''; }
 function exHtml(){ return '<div class="inf-ex">'+SITE.examples.map(function(e){return '<button type="button">'+esc(e)+'</button>';}).join('')+'</div>'; }
 var CONSULT='<p class="inf-note" style="margin-top:8px">General information only, not medical advice. Please consult a licensed doctor.</p>';
