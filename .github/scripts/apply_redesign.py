@@ -1,4 +1,1048 @@
-[... earlier output omitted: 1045 lines, 67681 characters dropped from the start ...]
+#!/usr/bin/env python3
+"""Universal Infinitle network redesign transformer (GitHub Actions Pages build step).
+Applies the approved white square-tile design + shared honey-badger logo to any of the
+18 Infinitle network sites while preserving all URLs, SEO, GA4, Web3Forms, AR RTL,
+interactive directory scripts, and real content.
+"""
+import hashlib, html, json, os, re, glob
+from html.parser import HTMLParser
+
+E = html.escape
+ROOT = os.getcwd()
+CSS_PATH = os.path.join(ROOT, ".github", "scripts", "infinitle_design.css")
+CSS = open(CSS_PATH, encoding="utf-8").read()
+
+WEB3_KEY = "cd554eef-a021-4449-85c1-b8b4f5ebd660"
+
+EXTRA_CSS = """
+.nl-sec{padding:40px 0;background:var(--accent-soft,#F4F7FA);border-top:1px solid var(--line,#E6E8EC);border-bottom:1px solid var(--line,#E6E8EC)}
+.nl-box{background:#fff;border:1px solid var(--line,#E6E8EC);border-top:3px solid var(--accent);border-radius:14px;padding:24px 26px;display:grid;grid-template-columns:1.1fr 1fr;gap:22px;align-items:center}
+.nl-box h2{margin:4px 0 8px;font-size:clamp(20px,2.6vw,26px);line-height:1.25}
+.nl-box p{margin:0;color:var(--muted,#525A66);font-size:14.5px;line-height:1.55}
+.nl-form{display:flex;flex-direction:column;gap:9px}
+.nl-row{display:flex;gap:8px}
+.nl-row input[type=email]{flex:1;min-width:0;padding:10px 14px;border:1px solid #CBD2DC;border-radius:999px;font:inherit;font-size:14.5px;background:#fff;color:#111827}
+.nl-row button{padding:10px 20px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.nl-row button:hover{filter:brightness(1.07)}
+.nl-consent{display:flex;align-items:flex-start;gap:8px;font-size:12.5px;color:var(--muted,#525A66);line-height:1.45}
+.nl-consent input{margin-top:3px;flex:none}
+.nl-status{font-size:13px;min-height:18px;color:var(--accent-ink,var(--accent));font-weight:600}
+.nl-honey{position:absolute;left:-9999px;opacity:0;pointer-events:none;height:0;overflow:hidden}
+.f-nl{margin:18px 0;padding:16px 18px;border:1px solid var(--line,#E6E8EC);border-radius:12px;background:#FAFBFC;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.f-nl-copy{font-size:13.5px;color:var(--muted,#525A66);max-width:420px}
+.f-nl-copy strong{color:var(--ink,#111827);display:block;font-size:14.5px;margin-bottom:2px}
+.f-nl form{display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1;justify-content:flex-end}
+.f-nl input[type=email]{padding:8px 13px;border:1px solid #CBD2DC;border-radius:999px;font:inherit;font-size:13.5px;min-width:210px;background:#fff;color:#111827}
+.f-nl button{padding:8px 16px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:13px;cursor:pointer}
+.f-nl .nl-consent{flex-basis:100%;font-size:11.5px;justify-content:flex-end}
+.f-nl .nl-status{flex-basis:100%;text-align:end;font-size:12px}
+.data-callout{margin:18px 0 0;padding:16px 20px;background:#fff;border:1px solid var(--line,#E6E8EC);border-inline-start:4px solid var(--accent);border-radius:12px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px}
+.data-callout strong{display:block;font-size:15.5px;color:var(--ink,#111827);margin-bottom:2px}
+.data-callout span{font-size:13.5px;color:var(--muted,#525A66)}
+.data-callout a{display:inline-flex;align-items:center;padding:9px 18px;border-radius:999px;background:var(--accent);color:#fff;text-decoration:none;font-weight:700;font-size:13.5px;white-space:nowrap}
+.data-callout a:hover{filter:brightness(1.07)}
+.data-hero{padding:34px 0 24px;background:var(--accent-soft,#F4F7FA);border-bottom:1px solid var(--line,#E6E8EC)}
+.data-hero h1{margin:8px 0 10px;font-size:clamp(26px,3.8vw,40px);line-height:1.18}
+.data-hero .lead{max-width:760px;color:var(--muted,#4B5563);margin:0 0 14px;font-size:16px;line-height:1.55}
+.data-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:13px;color:var(--muted,#4B5563)}
+.data-meta span{background:#fff;border:1px solid var(--line,#E6E8EC);border-radius:999px;padding:4px 12px}
+.data-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0}
+.data-kpi{background:#fff;border:1px solid var(--line,#E6E8EC);border-top:3px solid var(--accent);border-radius:12px;padding:14px 16px}
+.data-kpi b{display:block;font-size:clamp(20px,2.4vw,28px);color:var(--ink,#111827)}
+.data-kpi span{font-size:12.5px;color:var(--muted,#525A66)}
+.data-tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin:16px 0 12px}
+.data-tools input[type=search]{padding:9px 14px;border:1px solid #CBD2DC;border-radius:999px;font:inherit;font-size:14px;min-width:240px;max-width:100%}
+.data-count{font-size:13px;color:var(--muted,#525A66)}
+.data-table-wrap{overflow-x:auto;border:1px solid var(--line,#E6E8EC);border-radius:12px;background:#fff}
+.data-table{width:100%;border-collapse:collapse;font-size:14px;text-align:start}
+.data-table th,.data-table td{padding:11px 13px;border-bottom:1px solid var(--line,#E6E8EC);vertical-align:top}
+.data-table thead th{background:#F8FAFC;font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink,#111827);white-space:nowrap;user-select:none}
+.data-table thead th[data-sort]{cursor:pointer}
+.data-table thead th[data-sort]:hover{color:var(--accent)}
+.data-table thead th[aria-sort="ascending"]::after{content:" ▲";color:var(--accent)}
+.data-table thead th[aria-sort="descending"]::after{content:" ▼";color:var(--accent)}
+.data-table tbody tr:hover{background:#FAFBFC}
+.data-table tbody tr:last-child td{border-bottom:0}
+.data-table a{color:var(--accent-ink,var(--accent));font-weight:600;text-decoration:none}
+.data-table a:hover{text-decoration:underline}
+.data-grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:28px 0}
+.data-card{background:#fff;border:1px solid var(--line,#E6E8EC);border-radius:12px;padding:20px 22px}
+.data-card h2{margin:0 0 10px;font-size:18px}
+.data-card p,.data-card li{font-size:14px;color:var(--muted,#4B5563);line-height:1.6}
+.data-card ul{margin:0;padding-inline-start:18px}
+.data-card a{color:var(--accent-ink,var(--accent))}
+@media(max-width:820px){.nl-box,.data-grid2{grid-template-columns:1fr}.data-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.nl-row{flex-direction:column}.f-nl form{justify-content:flex-start}.f-nl .nl-consent,.f-nl .nl-status{justify-content:flex-start;text-align:start}}
+
+.f-founder{margin:18px 0 0;padding:16px 18px;border:1px solid var(--line,#E6E8EC);border-radius:12px;background:#FAFBFC;display:flex;align-items:center;gap:16px}
+.f-founder picture{flex:none}
+.f-founder img{width:76px;height:76px;border-radius:14px;object-fit:cover;border:1px solid var(--line,#E6E8EC);display:block}
+.f-founder-body{min-width:0}
+.f-founder-eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--accent-ink,var(--accent));margin:0 0 3px}
+.f-founder-name{font-size:15.5px;font-weight:700;color:var(--ink,#111827);margin:0 0 2px;line-height:1.3}
+.f-founder-role{font-size:13px;font-weight:600;color:var(--muted,#525A66);margin:0 0 5px}
+.f-founder-bio{font-size:13px;color:var(--muted,#525A66);margin:0 0 4px;line-height:1.5}
+.f-founder-team{font-size:12.5px;color:var(--muted,#525A66);margin:0;font-style:italic}
+.founder-about{margin:28px 0 0;padding:24px;border:1px solid var(--line,#E6E8EC);border-top:3px solid var(--accent);border-radius:14px;background:#fff;display:flex;align-items:center;gap:22px}
+.founder-about picture{flex:none}
+.founder-about img{width:120px;height:120px;border-radius:18px;object-fit:cover;border:1px solid var(--line,#E6E8EC);display:block}
+@media(max-width:600px){.f-founder,.founder-about{flex-direction:column;align-items:flex-start}.founder-about img{width:96px;height:96px}}
+
+.f-stats{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;margin:14px 0 0;padding:10px 14px;border:1px solid var(--line,#E6E8EC);border-radius:10px;background:#FAFBFC;color:var(--muted,#525A66);font-size:12.5px;line-height:1.5;text-align:center}
+.f-stats[hidden]{display:none}
+.f-stats strong{color:var(--ink,#111827);font-weight:600;font-variant-numeric:tabular-nums}
+.f-stats .f-stats-dot{width:7px;height:7px;border-radius:50%;background:var(--accent,#0D9488);flex:none;display:inline-block}
+
+.langs{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;flex:none}
+.langs a{display:inline-flex;align-items:center;height:30px;padding:0 9px;border:1px solid var(--line-strong,#D5D9DF);border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;color:#2B3138;background:#fff;text-decoration:none}
+.langs a:hover{border-color:var(--accent);color:var(--accent)}
+.langs a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.menu-langs{display:flex;flex-wrap:wrap;gap:6px;padding:8px 6px 4px;border-top:1px solid var(--line,#E6E8EC);margin-top:6px}
+.menu-langs a{padding:5px 9px;border:1px solid var(--line-strong,#D5D9DF);border-radius:999px;font-size:12.5px;font-weight:600}
+.menu-langs a[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#fff}
+@media(max-width:720px){.hd{flex-wrap:wrap;padding-block:8px;row-gap:6px}.langs{order:3;width:100%;justify-content:flex-start}}
+"""
+
+NET_STATS_JS = r"""<script>
+(function(){
+  if(window.__infStatsBound)return;window.__infStatsBound=true;
+  var els=document.querySelectorAll('[data-inf-stats]');
+  if(!els.length||!window.fetch)return;
+  var d=new Date().toISOString().slice(0,10);
+  var lang=(document.documentElement.lang||'en').toLowerCase().split('-')[0];
+  var M={
+    en:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+    ar:['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'],
+    fr:['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'],
+    tr:['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'],
+    ckb:['کانوونی دووەم','شوبات','ئازار','نیسان','ئایار','حوزەیران','تەممووز','ئاب','ئەیلوول','تشرینی یەکەم','تشرینی دووەم','کانوونی یەکەم']
+  };
+  function fmtNum(n,l){
+    var loc=(l==='fr')?'fr-FR':(l==='tr')?'tr-TR':'en-US';
+    try{return new Intl.NumberFormat(loc).format(n);}catch(e){return String(n).replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+  }
+  function fmtDate(iso,l){
+    var p=(iso||'').split('-');
+    if(p.length!==3)return iso||'';
+    var y=p[0],m=parseInt(p[1],10)-1,day=parseInt(p[2],10);
+    var ms=M[l]||M.en;
+    if(m<0||m>11||isNaN(day))return iso;
+    return day+' '+ms[m]+' '+y;
+  }
+  function buildText(pv,vs,upd,l){
+    var p=fmtNum(pv,l),v=fmtNum(vs,l),dt=fmtDate(upd,l);
+    if(l==='ar')return 'شبكة Infinitle · <strong>'+p+'</strong> مشاهدة صفحة · <strong>'+v+'</strong> زيارة · تحديث '+dt;
+    if(l==='fr')return 'Réseau Infinitle · <strong>'+p+'</strong> pages vues · <strong>'+v+'</strong> visites · mis à jour le '+dt;
+    if(l==='tr')return 'Infinitle ağı · <strong>'+p+'</strong> sayfa görüntüleme · <strong>'+v+'</strong> ziyaret · güncelleme '+dt;
+    if(l==='ckb')return 'تۆڕی Infinitle · <strong>'+p+'</strong> بینینی پەڕە · <strong>'+v+'</strong> سەردان · نوێکراوە '+dt;
+    return 'Infinitle network · <strong>'+p+'</strong> page views · <strong>'+v+'</strong> visits · updated '+dt;
+  }
+  fetch('https://infinitle.com/assets/network-stats.json?d='+encodeURIComponent(d))
+    .then(function(r){if(!r.ok)throw 0;return r.json();})
+    .then(function(data){
+      if(!data||!data.total||typeof data.total.pageviews!=='number'||typeof data.total.visits!=='number')return;
+      var h='<span class="f-stats-dot" aria-hidden="true"></span><span>'+buildText(data.total.pageviews,data.total.visits,data.updated,lang)+'</span>';
+      var rtl=(lang==='ar'||lang==='ckb');
+      els.forEach(function(el){
+        el.setAttribute('dir',rtl?'rtl':'ltr');
+        el.innerHTML=h;
+        el.hidden=false;
+      });
+    })
+    .catch(function(){});
+})();
+</script>
+"""
+
+NL_SUBMIT_JS = """<script>
+(function(){
+  if(window.__infNlBound)return;window.__infNlBound=true;
+  document.querySelectorAll('form[data-inf-nl]').forEach(function(f){
+    f.addEventListener('submit',function(e){
+      e.preventDefault();
+      var st=f.querySelector('.nl-status');
+      var l=(document.documentElement.lang||'en').toLowerCase().split('-')[0];
+      var MSG={
+        en:['Subscribing…','Subscribed to the Infinitle network newsletter.','Could not subscribe right now. Please try again.','Network error. Please try again.'],
+        ar:['جارٍ التسجيل…','تم تسجيلك في النشرة البريدية لشبكة Infinitle.','تعذّر التسجيل حالياً. حاول مرة أخرى.','تعذّر الاتصال. حاول مرة أخرى.'],
+        fr:['Inscription…','Inscrit à la newsletter du réseau Infinitle.','Impossible de vous inscrire pour le moment. Veuillez réessayer.','Erreur réseau. Veuillez réessayer.'],
+        tr:['Kaydediliyor…','Infinitle ağı bültenine abone oldunuz.','Şu anda abone olunamadı. Lütfen tekrar deneyin.','Ağ hatası. Lütfen tekrar deneyin.'],
+        ckb:['تۆمارکردن…','تۆمارکرای لە هەواڵنامەی تۆڕی Infinitle.','ئێستا نەتوانرا تۆمار بکرێت. تکایە دووبارە هەوڵبدەوە.','هەڵەی تۆڕ. تکایە دووبارە هەوڵبدەوە.']
+      }[l]||['Subscribing…','Subscribed to the Infinitle network newsletter.','Could not subscribe right now. Please try again.','Network error. Please try again.'];
+      if(!f.checkValidity()){f.reportValidity();return;}
+      var btn=f.querySelector('button[type=submit]');if(btn)btn.disabled=true;
+      if(st)st.textContent=MSG[0];
+      fetch('https://api.web3forms.com/submit',{method:'POST',body:new FormData(f)})
+        .then(function(r){return r.json();})
+        .then(function(d){
+          if(d&&d.success){
+            f.reset();
+            if(st)st.textContent=MSG[1];
+          }else{
+            if(st)st.textContent=MSG[2];
+          }
+        })
+        .catch(function(){if(st)st.textContent=MSG[3];})
+        .finally(function(){if(btn)btn.disabled=false;});
+    });
+  });
+})();
+</script>
+"""
+
+NL_COPY = {
+    "en": dict(
+        ey="Infinitle Network Newsletter",
+        h2="Get the shared Infinitle briefing",
+        p="Verified updates from {domain} and all 18 Infinitle network publications: new datasets, updated guides, and key regional shifts.",
+        ph="Your email address", btn="Subscribe",
+        consent="I agree to receive the Infinitle network newsletter and can unsubscribe anytime.",
+        f_t1="Infinitle Network Newsletter",
+        f_t2="Verified updates & new guides across all 18 Infinitle publications.",
+        f_ph="Your email", f_btn="Subscribe",
+        f_consent="I agree to receive the newsletter and can unsubscribe anytime.",
+        data_t="Data & Methodology",
+        data_d="Structured reference data, methodology & source-cited indicators for {domain}.",
+        data_b="Open data hub →",
+    ),
+    "ar": dict(
+        ey="النشرة البريدية الموحّدة",
+        h2="اشترك في ملخص شبكة Infinitle",
+        p="تحديثات أسبوعية موثّقة من {domain} وبقية مواقع شبكة Infinitle الـ 18: بيانات جديدة، أدلة محدّثة، وأبرز التحولات في الإمارات.",
+        ph="أدخل بريدك الإلكتروني", btn="اشترك",
+        consent="أوافق على استلام النشرة البريدية لشبكة Infinitle ويمكنني إلغاء الاشتراك في أي وقت.",
+        f_t1="النشرة البريدية لشبكة Infinitle",
+        f_t2="تحديثات وأدلة موثّقة من مواقع شبكة Infinitle الـ 18.",
+        f_ph="البريد الإلكتروني", f_btn="اشترك",
+        f_consent="أوافق على استلام النشرة ويمكنني إلغاء الاشتراك في أي وقت.",
+        data_t="البيانات والمنهجية",
+        data_d="بيانات مرجعية منظّمة ومنهجية ومؤشرات موثّقة المصادر لـ {domain}.",
+        data_b="افتح صفحة البيانات ←",
+    ),
+    "fr": dict(
+        ey="Newsletter du réseau Infinitle",
+        h2="Recevez le briefing partagé Infinitle",
+        p="Mises à jour vérifiées de {domain} et des 18 publications du réseau Infinitle : nouvelles données, guides actualisés et tendances régionales.",
+        ph="Votre adresse e-mail", btn="S'inscrire",
+        consent="J'accepte de recevoir la newsletter du réseau Infinitle et je peux me désinscrire à tout moment.",
+        f_t1="Newsletter du réseau Infinitle",
+        f_t2="Guides et données vérifiées des 18 publications du réseau Infinitle.",
+        f_ph="Adresse e-mail", f_btn="S'inscrire",
+        f_consent="J'accepte de recevoir la newsletter et je peux me désinscrire à tout moment.",
+        data_t="Données et méthodologie",
+        data_d="Chiffres vérifiés, indicateurs structurés et indicateurs structurés et méthodologie pour {domain}.",
+        data_b="Ouvrir l'espace données →",
+    ),
+    "tr": dict(
+        ey="Infinitle Ağı Bülteni",
+        h2="Ortak Infinitle özetini alın",
+        p="{domain} ve Infinitle ağındaki 18 yayından doğrulanmış güncellemeler: yeni veri setleri, güncel rehberler ve bölgesel gelişmeler.",
+        ph="E-posta adresiniz", btn="Abone ol",
+        consent="Infinitle ağı bültenini almayı kabul ediyorum ve istediğim zaman abonelikten çıkabilirim.",
+        f_t1="Infinitle Ağı Bülteni",
+        f_t2="Infinitle ağındaki 18 yayından doğrulanmış rehberler ve veriler.",
+        f_ph="E-posta adresi", f_btn="Abone ol",
+        f_consent="Bülteni almayı kabul ediyorum ve istediğim zaman çıkabilirim.",
+        data_t="Veriler ve Metodoloji",
+        data_d="{domain} için doğrulanmış rakamlar, yapılandırılmış göstergeler ve yapılandırılmış göstergeler ve metodoloji.",
+        data_b="Veri merkezini aç →",
+    ),
+    "ckb": dict(
+        ey="هەواڵنامەی تۆڕی Infinitle",
+        h2="پوختەی هاوبەشی Infinitle وەربگرە",
+        p="نوێکارییە پشتڕاستکراوەکان لە {domain} و هەموو ١٨ ماڵپەڕی تۆڕی Infinitle: داتای نوێ، ڕێنمایی نوێکراو و گۆڕانکارییە گرنگەکانی هەرێم.",
+        ph="ناونیشانی ئیمەیڵەکەت", btn="بەشداربە",
+        consent="ڕازیم بە وەرگرتنی هەواڵنامەی تۆڕی Infinitle و هەر کاتێک دەتوانم هەڵیبوەشێنمەوە.",
+        f_t1="هەواڵنامەی تۆڕی Infinitle",
+        f_t2="ڕێنمایی و داتای پشتڕاستکراو لە هەموو ١٨ ماڵپەڕی تۆڕی Infinitle.",
+        f_ph="ئیمەیڵ", f_btn="بەشداربە",
+        f_consent="ڕازیم بە وەرگرتنی هەواڵنامە و هەر کاتێک دەتوانم هەڵیبوەشێنمەوە.",
+        data_t="داتا و میتۆدۆلۆژی",
+        data_d="ژمارە پشتڕاستکراوەکان، نیشاندەرە ڕێکخراوەکان و داتاسێتە دابەزێنراوەکان بۆ {domain}.",
+        data_b="کردنەوەی ناوەندی داتا ←",
+    ),
+}
+
+def build_newsletter_section(domain, lang):
+    c = NL_COPY.get(lang, NL_COPY["en"])
+    p = c["p"].format(domain=domain)
+    return (
+        f'<section class="nl-sec" id="newsletter">\n<div class="wrap">\n<div class="nl-box">\n'
+        f'<div><p class="eyebrow">{c["ey"]}</p><h2>{c["h2"]}</h2><p>{E(p)}</p></div>\n'
+        f'<form class="nl-form" method="POST" action="https://api.web3forms.com/submit" data-inf-nl="1">\n'
+        f'<input type="hidden" name="access_key" value="{WEB3_KEY}">\n'
+        f'<input type="hidden" name="subject" value="Newsletter signup – {E(domain)}">\n'
+        f'<input type="hidden" name="from_name" value="Infinitle Newsletter">\n'
+        f'<input type="hidden" name="source_site" value="{E(domain)}">\n'
+        f'<input type="hidden" name="language" value="{lang}">\n'
+        f'<div class="nl-honey" aria-hidden="true"><label>Website <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label></div>\n'
+        f'<div class="nl-row"><input type="email" name="email" required autocomplete="email" placeholder="{E(c["ph"])}" aria-label="{E(c["ph"])}"><button type="submit">{c["btn"]}</button></div>\n'
+        f'<label class="nl-consent"><input type="checkbox" name="consent" value="yes" required><span>{c["consent"]}</span></label>\n'
+        f'<div class="nl-status" role="status" aria-live="polite"></div>\n'
+        f'</form>\n</div>\n</div>\n</section>\n'
+    )
+
+FOUNDER_COPY = {
+    "en": {
+        "eyebrow": "Founder & Team",
+        "name": "Charles Damien",
+        "role": "CEO & Founder · Infinitle",
+        "bio": "Serial entrepreneur · Philosophy & finance background · 48 years old.",
+        "team": "Team: to be announced after the pre-seed round.",
+        "alt": "Charles Damien — CEO & Founder, Infinitle",
+        "dir": "ltr",
+    },
+    "ar": {
+        "eyebrow": "المؤسس والفريق",
+        "name": "Charles Damien",
+        "role": "الرئيس التنفيذي والمؤسس · Infinitle",
+        "bio": "رائد أعمال متسلسل · خلفية في الفلسفة والمالية · 48 عاماً.",
+        "team": "الفريق: سيتم الإعلان عنه بعد جولة التمويل التمهيدي (Pre-seed).",
+        "alt": "Charles Damien — الرئيس التنفيذي والمؤسس، Infinitle",
+        "dir": "rtl",
+    },
+    "fr": {
+        "eyebrow": "Fondateur et équipe",
+        "name": "Charles Damien",
+        "role": "PDG et Fondateur · Infinitle",
+        "bio": "Entrepreneur en série · Parcours en philosophie et finance · 48 ans.",
+        "team": "Équipe : à annoncer après la levée de fonds pré-amorçage (pre-seed).",
+        "alt": "Charles Damien — PDG et Fondateur, Infinitle",
+        "dir": "ltr",
+    },
+    "tr": {
+        "eyebrow": "Kurucu ve Ekip",
+        "name": "Charles Damien",
+        "role": "CEO ve Kurucu · Infinitle",
+        "bio": "Seri girişimci · Felsefe ve finans geçmişi · 48 yaşında.",
+        "team": "Ekip: ön tohum (pre-seed) yatırım turunun ardından duyurulacaktır.",
+        "alt": "Charles Damien — CEO ve Kurucu, Infinitle",
+        "dir": "ltr",
+    },
+    "ckb": {
+        "eyebrow": "دامەزرێنەر و تیم",
+        "name": "Charles Damien",
+        "role": "بەڕێوەبەری جێبەجێکار و دامەزرێنەر · Infinitle",
+        "bio": "خاوەنکارێکی زنجیرەیی · پاشخانی فەلسەفە و دارایی · 48 ساڵان.",
+        "team": "تیم: دوای قۆناغی وەبەرهێنانی پێش-تۆو (pre-seed) ڕادەگەیەنرێت.",
+        "alt": "Charles Damien — بەڕێوەبەری جێبەجێکار و دامەزرێنەر، Infinitle",
+        "dir": "rtl",
+    },
+}
+
+def build_founder_block(lang, variant="footer"):
+    c = FOUNDER_COPY.get(lang, FOUNDER_COPY["en"])
+    cls = "founder-about" if variant == "about" else "f-founder"
+    sz = 120 if variant == "about" else 76
+    pic = (
+        "<picture>"
+        f'<source type="image/webp" srcset="https://infinitle.com/assets/team/charles-damien-320.webp 320w, https://infinitle.com/assets/team/charles-damien-640.webp 640w" sizes="{sz}px">'
+        f'<img src="https://infinitle.com/assets/team/charles-damien-320.jpg" srcset="https://infinitle.com/assets/team/charles-damien-320.jpg 320w, https://infinitle.com/assets/team/charles-damien-640.jpg 640w" sizes="{sz}px" alt="{E(c['alt'])}" width="{sz}" height="{sz}" loading="lazy" decoding="async">'
+        "</picture>"
+    )
+    inner = (
+        f'<div class="{cls}" dir="{c['dir']}">\n'
+        f'{pic}\n'
+        '<div class="f-founder-body">\n'
+        f'<div class="f-founder-eyebrow">{E(c["eyebrow"])}</div>\n'
+        f'<div class="f-founder-name">{E(c["name"])}</div>\n'
+        f'<div class="f-founder-role">{E(c["role"])}</div>\n'
+        f'<p class="f-founder-bio">{E(c["bio"])}</p>\n'
+        f'<p class="f-founder-team">{E(c["team"])}</p>\n'
+        '</div>\n</div>\n'
+    )
+    if variant == "about":
+        return f'<section class="section" id="founder"><div class="wrap">{inner}</div></section>\n'
+    return inner
+
+def build_footer_newsletter(domain, lang):
+    c = NL_COPY.get(lang, NL_COPY["en"])
+    return (
+        f'<div class="f-nl">\n'
+        f'<div class="f-nl-copy"><strong>{c["f_t1"]}</strong>{c["f_t2"]}</div>\n'
+        f'<form method="POST" action="https://api.web3forms.com/submit" data-inf-nl="1">\n'
+        f'<input type="hidden" name="access_key" value="{WEB3_KEY}">\n'
+        f'<input type="hidden" name="subject" value="Newsletter signup (footer) – {E(domain)}">\n'
+        f'<input type="hidden" name="from_name" value="Infinitle Newsletter">\n'
+        f'<input type="hidden" name="source_site" value="{E(domain)}">\n'
+        f'<input type="hidden" name="language" value="{lang}">\n'
+        f'<div class="nl-honey" aria-hidden="true"><label>Website <input type="checkbox" name="botcheck" tabindex="-1" autocomplete="off"></label></div>\n'
+        f'<input type="email" name="email" required autocomplete="email" placeholder="{E(c["f_ph"])}" aria-label="{E(c["f_ph"])}">\n'
+        f'<button type="submit">{c["f_btn"]}</button>\n'
+        f'<label class="nl-consent"><input type="checkbox" name="consent" value="yes" required><span>{c["f_consent"]}</span></label>\n'
+        f'<div class="nl-status" role="status" aria-live="polite"></div>\n'
+        f'</form>\n</div>\n'
+    )
+
+def build_data_callout(domain, lang):
+    sub = (f"{lang}/data.html" if lang != "en" else "data.html")
+    if not os.path.exists(os.path.join(ROOT, sub)):
+        return ""
+    c = NL_COPY.get(lang, NL_COPY["en"])
+    return (
+        f'<div class="data-callout"><div><strong>{c["data_t"]}</strong><span>{E(c["data_d"].format(domain=domain))}</span></div>'
+        f'<a href="data.html">{c["data_b"]}</a></div>\n'
+    )
+
+
+CSS = CSS + "\n" + EXTRA_CSS
+
+
+LOGO_PICTURE = (
+    '<picture>'
+    '<source type="image/webp" srcset="https://infinitle.com/assets/img/infinitle-badger-1x.webp 1x, https://infinitle.com/assets/img/infinitle-badger-2x.webp 2x">'
+    '<img class="brand-logo" src="https://infinitle.com/assets/img/infinitle-badger-1x.png" '
+    'srcset="https://infinitle.com/assets/img/infinitle-badger-1x.png 1x, https://infinitle.com/assets/img/infinitle-badger-2x.png 2x" '
+    'alt="" width="85" height="36" decoding="async">'
+    '</picture>'
+)
+
+INF_LOGO = (
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 60 48" aria-hidden="true"><defs><linearGradient id="iawF" x1="0" y1="0" x2="1" y2="0">'
+    '<stop offset="0" stop-color="#38E1FF"/><stop offset=".55" stop-color="#7FA8FF"/><stop offset="1" stop-color="#E8C26A"/></linearGradient></defs>'
+    '<path d="M56 24C56 33 46 33 45 33C38 33 30 24 30 24C30 24 22 15 15 15C14 15 4 15 4 24C4 33 14 33 15 33C22 33 30 24 30 24C30 24 38 15 45 15C46 15 56 15 56 24Z" fill="none" stroke="url(#iawF)" stroke-width="3.6" stroke-linejoin="round"/>'
+    '<rect x="27.4" y="21.4" width="5.2" height="5.2" rx="0.94" transform="rotate(45 30 24)" fill="#7FA8FF"/>'
+    '<rect x="53.79" y="21.79" width="4.42" height="4.42" rx="0.8" transform="rotate(45 56 24)" fill="#38E1FF"/>'
+    '<rect x="1.79" y="21.79" width="4.42" height="4.42" rx="0.8" transform="rotate(45 4 24)" fill="#E8C26A"/></svg>'
+)
+
+NETWORK = [
+    ("infinitle.com", "The network hub", "مركز الشبكة"),
+    ("dubaiite.com", "UAE heritage, identity & future (flagship)", "تراث الإمارات وهويتها ومستقبلها (الموقع الرائد)"),
+    ("internationalschools.ae", "International schools", "المدارس الدولية"),
+    ("gulfproperty.ae", "Property & communities", "العقارات والمجمعات"),
+    ("finedining.ae", "Fine dining & lounges", "المطاعم الفاخرة"),
+    ("uaefz.ae", "UAE free zones", "المناطق الحرة"),
+    ("antiaging.ae", "Aesthetic & longevity clinics", "عيادات التجميل وطول العمر"),
+    ("surgeons.ae", "Hospitals & health insurance", "المستشفيات والتأمين الصحي"),
+    ("oldmoney.ae", "Old money & quiet luxury style", "أناقة الفخامة الهادئة"),
+    ("elites.ae", "Private & luxury services", "الخدمات الخاصة والفاخرة"),
+    ("dubaimesh.com", "Dubai neighbourhoods", "أحياء دبي"),
+    ("dubaiboutiques.com", "Dubai boutiques", "بوتيكات دبي"),
+    ("dubaiguidelines.com", "Dubai rules & etiquette", "قواعد دبي وآدابها"),
+    ("robos.ae", "Robotics in the UAE", "الروبوتات في الإمارات"),
+    ("embodied.ae", "Embodied AI & humanoids", "الذكاء الاصطناعي المجسّد"),
+    ("synth.ae", "Lab-grown diamonds", "الألماس المزروع مخبرياً"),
+    ("ai1.ae", "UAE AI index", "مؤشر الذكاء الاصطناعي"),
+    ("arabcamelracing.com", "Camel racing", "سباقات الهجن"),
+    ("middleeastagent.com", "Middle East country guides", "أدلة دول الشرق الأوسط"),
+]
+
+SITES = {
+    "dubaiite.com": dict(id="dubaiite", brand="Dubaiite<span>.com</span>", accent="#7C1D1D", ink="#591414", soft="#F9EBEB", en="Flagship independent publication of the Infinitle network on UAE heritage, multicultural Dubaiite identity, and Dubai's future vision.", ar="الموقع الرائد المستقل في شبكة Infinitle حول تراث الإمارات والهوية متعددة الثقافات ورؤية دبي المستقبلية."),
+    "internationalschools.ae": dict(id="internationalschools", brand="InternationalSchools<span>.ae</span>", accent="#1F4E8C", ink="#163A6B", soft="#E8EFF8", en="Independent directory of international schools across the UAE, with official inspection ratings, curricula and fee ranges.", ar="دليل مستقل للمدارس الدولية في الإمارات مع التقييمات الرسمية والمناهج ونطاقات الرسوم."),
+    "gulfproperty.ae": dict(id="gulfproperty", brand="GulfProperty<span>.ae</span>", accent="#2E6E73", ink="#215357", soft="#E6F1F1", en="Independent directory of new property developments and master communities across the GCC.", ar="دليل مستقل للمشاريع العقارية الجديدة والمجمعات السكنية في دول الخليج."),
+    "finedining.ae": dict(id="finedining", brand="FineDining<span>.ae</span>", accent="#8A5A2B", ink="#6B441F", soft="#F6EEE4", en="Independent, sourced guide to fine dining restaurants, lounges and culinary destinations across the UAE.", ar="دليل مستقل وموثّق لأرقى المطاعم الفاخرة والصالات في دولة الإمارات."),
+    "uaefz.ae": dict(id="uaefz", brand="UAEFZ<span>.ae</span>", accent="#0F6F78", ink="#0B565D", soft="#E4F2F3", en="Independent guide comparing UAE free zones, setup costs, visas and licensing authorities.", ar="دليل مستقل لمقارنة المناطق الحرة في الإمارات وتكاليف التأسيس والتأشيرات والجهات المرخّصة."),
+    "antiaging.ae": dict(id="antiaging", brand="AntiAging<span>.ae</span>", accent="#A85A62", ink="#834249", soft="#F8EBEC", en="Independent directory of licensed aesthetic, dermatology and longevity clinics across the UAE.", ar="دليل مستقل لعيادات التجميل والأمراض الجلدية وطول العمر المرخّصة في الإمارات."),
+    "surgeons.ae": dict(id="surgeons", brand="Surgeons<span>.ae</span>", accent="#0B7285", ink="#085665", soft="#E3F2F5", en="Independent directory of licensed hospitals, surgical centres and health insurance guides in the UAE.", ar="دليل مستقل للمستشفيات والمراكز الجراحية المرخّصة ودليل التأمين الصحي في الإمارات."),
+    "oldmoney.ae": dict(id="oldmoney", brand="OldMoney<span>.ae</span>", accent="#4F5D3A", ink="#3B462B", soft="#EEF1E8", en="Independent guide to quiet luxury, refined tailoring, fabrics and timeless style in the UAE.", ar="دليل مستقل لأناقة الفخامة الهادئة والأقمشة والتنسيق الكلاسيكي في دولة الإمارات."),
+    "elites.ae": dict(id="elites", brand="Elites<span>.ae</span>", accent="#8A6A2F", ink="#6A5021", soft="#F5EFE2", en="Independent guide to private aviation, superyachts, wealth management, prime property and luxury services in the UAE.", ar="دليل مستقل للطيران الخاص واليخوت الفاخرة وإدارة الثروات والعقارات الفاخرة في الإمارات."),
+    "dubaimesh.com": dict(id="dubaimesh", brand="DubaiMesh<span>.com</span>", accent="#B8501F", ink="#8F3C16", soft="#F9ECE5", en="Independent Dubai neighbourhood guide covering districts, Metro connectivity, livability and the 20-minute city. Not official or government-affiliated.", ar="دليل مستقل لأحياء دبي يغطي المناطق والربط بالمترو وجودة الحياة ومفهوم مدينة الـ20 دقيقة. غير رسمي وغير تابع لأي جهة حكومية."),
+    "dubaiboutiques.com": dict(id="dubaiboutiques", brand="DubaiBoutiques<span>.com</span>", accent="#96344B", ink="#752639", soft="#F7E9ED", en="Independent curated guide to Dubai's independent fashion, fragrance, homeware and concept boutiques.", ar="دليل مستقل ومنتقى للبوتيكات المستقلة والمصممين في دبي."),
+    "dubaiguidelines.com": dict(id="dubaiguidelines", brand="DubaiGuidelines<span>.com</span>", accent="#0F6E8C", ink="#0B5870", soft="#E6F2F6", en="Independent, source-cited guide to everyday rules, laws and etiquette in Dubai.", ar="دليل مستقل وموثّق المصادر للقواعد اليومية والقوانين والآداب في دبي."),
+    "robos.ae": dict(id="robos", brand="Robos<span>.ae</span>", accent="#B35C0A", ink="#8A4506", soft="#FBEFDF", en="Independent UAE robotics and autonomous systems intelligence hub covering companies, research, policy and events.", ar="منصة مستقلة لمتابعة قطاع الروبوتات والأنظمة ذاتية القيادة في الإمارات."),
+    "embodied.ae": dict(id="embodied", brand="Embodied<span>.ae</span>", accent="#A61E55", ink="#801641", soft="#F8E8EF", en="Independent UAE embodied AI and humanoid robotics hub tracking companies, deployments and research.", ar="منصة مستقلة للذكاء الاصطناعي المجسّد والروبوتات البشرية في دولة الإمارات."),
+    "synth.ae": dict(id="synth", brand="Synth<span>.ae</span>", accent="#0E7490", ink="#0A5970", soft="#E4F2F6", en="Independent UAE guide to lab-grown diamonds, certification standards and vetted jewellers.", ar="دليل مستقل للألماس المزروع مخبرياً ومعايير الشهادات والمتاجر الموثّقة في الإمارات."),
+    "ai1.ae": dict(id="ai1", brand="AI1<span>.ae</span>", accent="#4338CA", ink="#332A9E", soft="#ECEBFA", en="Independent UAE Artificial Intelligence index covering companies, models, national strategy, regulation and events.", ar="مؤشر مستقل للذكاء الاصطناعي في الإمارات يغطي الشركات والنماذج والاستراتيجية والتنظيم والفعاليات."),
+    "arabcamelracing.com": dict(id="arabcamelracing", brand="ArabCamelRacing<span>.com</span>", accent="#8C6239", ink="#6B4A2A", soft="#F5EEE6", en="Independent guide to Middle East camel racing festivals, tracks, rules, countries and heritage.", ar="دليل مستقل لمهرجانات ومضامير وقواعد وتراث سباقات الهجن في الشرق الأوسط."),
+}
+
+TILE_ICONS = [
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>',
+]
+PILLAR_ICONS = [
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+]
+
+UI = {
+    "en": dict(
+        lang="en", dir="ltr", other="ar", other_label="العربية", other_hreflang="ar",
+        skip="Skip to content", menu="Menu",
+        eyebrow="Independent guide · Infinitle network",
+        search_ph="Filter sections & guides on this site…", search_btn="Search",
+        cat_eyebrow="Explore", cat_h="Main sections & categories", cat_p="Browse structured sections and reference pages.",
+        feat_eyebrow="Highlights", feat_h="Featured guides & pages", feat_p="Direct access to key pages and guides.",
+        about_eyebrow="About this site", about_h="Independent, source-cited & part of Infinitle",
+        pillars=[("Source-cited", "Compiled from public registries, official portals and named references — see About & Data for scope."),
+                 ("Independent editorial", "Not official, not government-affiliated, and no paid rankings."),
+                 ("Connected network", "Part of the 18-site Infinitle network, searchable with Infinitle Agent.")],
+        about_link="About & sources",
+        net_eyebrow="Infinitle network", net_h="Explore the Infinitle network", net_p="Independent guides across the UAE and the Gulf, all searchable with Infinitle Agent.",
+        foot_net="Part of the Infinitle network",
+        foot_links=[("About", "about.html"), ("Privacy", "privacy.html"), ("Sitemap", "sitemap.html"), ("Contact", "contact.html")],
+    ),
+    "ar": dict(
+        lang="ar", dir="rtl", other="en", other_label="English", other_hreflang="en",
+        skip="تخطَّ إلى المحتوى", menu="القائمة",
+        eyebrow="دليل مستقل · شبكة Infinitle",
+        search_ph="ابحث في أقسام وأدلة هذا الموقع…", search_btn="بحث",
+        cat_eyebrow="استكشف", cat_h="الأقسام والتصنيفات الرئيسية", cat_p="تصفّح الأقسام الموثّقة والأدلة المنظّمة.",
+        feat_eyebrow="مختارات", feat_h="أبرز الأدلة والصفحات", feat_p="وصول مباشر إلى أهم الصفحات والموضوعات الموثّقة.",
+        about_eyebrow="عن هذا الموقع", about_h="مستقل وموثّق المصادر ضمن شبكة Infinitle",
+        pillars=[("موثّق المصادر", "مبني على السجلات العامة والبوابات الرسمية والمراجع المذكورة — راجع صفحة البيانات للنطاق والمنهجية."),
+                 ("استقلالية تحريرية", "غير رسمي وغير تابع لأي جهة حكومية ودون تصنيفات مدفوعة."),
+                 ("شبكة متكاملة", "جزء من شبكة Infinitle المكوّنة من 18 موقعاً، قابلة للبحث عبر Infinitle Agent.")],
+        about_link="عن الموقع والمصادر",
+        net_eyebrow="شبكة Infinitle", net_h="استكشف شبكة Infinitle", net_p="أدلة مستقلة في الإمارات والخليج، يمكن البحث فيها جميعاً عبر Infinitle Agent.",
+        foot_net="جزء من شبكة Infinitle",
+        foot_links=[("عن الموقع", "about.html"), ("الخصوصية", "privacy.html"), ("خريطة الموقع", "sitemap.html"), ("اتصل بنا", "contact.html")],
+    ),
+    "fr": dict(
+        lang="fr", dir="ltr", other="en", other_label="English", other_hreflang="en",
+        skip="Aller au contenu", menu="Menu",
+        eyebrow="Guide indépendant · Réseau Infinitle",
+        flagship="Publication phare · Réseau Infinitle",
+        search_ph="Rechercher des guides et catégories sur ce site…", search_btn="Rechercher",
+        cat_eyebrow="Explorer", cat_h="Catégories et sections", cat_p="Parcourez les catégories vérifiées et les guides structurés.",
+        feat_eyebrow="Sélection", feat_h="Guides et pages clés", feat_p="Accès direct aux pages et références les plus consultées.",
+        about_eyebrow="À propos de ce site", about_h="Indépendant et sourcé au sein du réseau Infinitle",
+        pillars=[("Sources primaires", "Fondé sur les portails officiels, registres et sources directes."),
+                 ("Indépendance éditoriale", "Non officiel, sans affiliation gouvernementale et sans classements payants."),
+                 ("Réseau intégré", "Membre du réseau Infinitle de 18 sites, consultable via Infinitle Agent.")],
+        about_link="À propos & sources",
+        net_eyebrow="Réseau Infinitle", net_h="Explorer le réseau Infinitle", net_p="Guides indépendants aux Émirats et dans le Golfe, tous consultables via Infinitle Agent.",
+        foot_net="Membre du réseau Infinitle",
+        foot_links=[("À propos", "about.html"), ("Confidentialité", "privacy.html"), ("Plan du site", "sitemap.html"), ("Contact", "contact.html")],
+        pc_label="Crédits photo", adv_label="Annoncer avec nous",
+        data_nav="Données",
+    ),
+    "tr": dict(
+        lang="tr", dir="ltr", other="en", other_label="English", other_hreflang="en",
+        skip="İçeriğe geç", menu="Menü",
+        eyebrow="Bağımsız rehber · Infinitle ağı",
+        flagship="Amiral gemisi yayın · Infinitle ağı",
+        search_ph="Bu sitedeki rehber ve kategorilerde ara…", search_btn="Ara",
+        cat_eyebrow="Keşfet", cat_h="Kategoriler ve bölümler", cat_p="Doğrulanmış kategorilere ve yapılandırılmış rehberlere göz atın.",
+        feat_eyebrow="Öne çıkanlar", feat_h="Temel rehberler ve sayfalar", feat_p="En çok okunan doğrulanmış sayfalara doğrudan erişim.",
+        about_eyebrow="Bu site hakkında", about_h="Infinitle ağı içinde bağımsız ve kaynaklı",
+        pillars=[("Birincil kaynaklar", "Resmi portallar, siciller ve doğrudan birincil kaynaklara dayanır."),
+                 ("Editoryal bağımsızlık", "Resmi değildir, devlet bağlantısı yoktur ve ücretli sıralama içermez."),
+                 ("Birleşik ağ", "Infinitle Agent ile aranabilen 18 sitelik Infinitle ağının parçasıdır.")],
+        about_link="Hakkında ve kaynaklar",
+        net_eyebrow="Infinitle Ağı", net_h="Infinitle ağını keşfedin", net_p="BAE ve Körfez genelinde bağımsız rehberler; tümü Infinitle Agent üzerinden aranabilir.",
+        foot_net="Infinitle ağının parçası",
+        foot_links=[("Hakkında", "about.html"), ("Gizlilik", "privacy.html"), ("Site Haritası", "sitemap.html"), ("İletişim", "contact.html")],
+        pc_label="Fotoğraf kaynakları", adv_label="Reklam verin",
+        data_nav="Veriler",
+    ),
+    "ckb": dict(
+        lang="ckb", dir="rtl", other="en", other_label="English", other_hreflang="en",
+        skip="بازدان بۆ ناوەڕۆک", menu="پێڕست",
+        eyebrow="ڕێنمایی سەربەخۆ · تۆڕی Infinitle",
+        flagship="بڵاوکراوەی سەرەکی · تۆڕی Infinitle",
+        search_ph="لە ڕێنمایی و پۆلێنەکانی ئەم ماڵپەڕە بگەڕێ…", search_btn="گەڕان",
+        cat_eyebrow="گەڕان", cat_h="پۆلێن و بەشەکان", cat_p="پۆلێنە پشتڕاستکراوەکان و ڕێنماییە ڕێکخراوەکان ببینە.",
+        feat_eyebrow="هەڵبژێردراو", feat_h="ڕێنمایی و پەڕە سەرەکییەکان", feat_p="گەیشتنی ڕاستەوخۆ بە گرنگترین پەڕە پشتڕاستکراوەکان.",
+        about_eyebrow="دەربارەی ئەم ماڵپەڕە", about_h="سەربەخۆ و پشتبەستوو بە سەرچاوە لە تۆڕی Infinitle",
+        pillars=[("سەرچاوەی فەرمی", "بنیادنراو لەسەر دەروازە فەرمییەکان، تۆمارەکان و سەرچاوە سەرەکییەکان."),
+                 ("سەربەخۆیی سەرنووسەری", "نافەرمی، بێ پەیوەندی بە حکومەت و بێ ڕیزبەندی پارەدار."),
+                 ("تۆڕی یەکگرتوو", "بەشێک لە تۆڕی ١٨ ماڵپەڕی Infinitle، گەڕانی تێدا دەکرێت لە ڕێگەی Infinitle Agent.")],
+        about_link="دەربارە و سەرچاوەکان",
+        net_eyebrow="تۆڕی Infinitle", net_h="تۆڕی Infinitle بدۆزەرەوە", net_p="ڕێنمایی سەربەخۆ لە ئیمارات و کەنداو، هەموویان لە ڕێگەی Infinitle Agent دەگەڕێن.",
+        foot_net="بەشێک لە تۆڕی Infinitle",
+        foot_links=[("دەربارە", "about.html"), ("تایبەتمەندی", "privacy.html"), ("نەخشەی ماڵپەڕ", "sitemap.html"), ("پەیوەندی", "contact.html")],
+        pc_label="سەرچاوەی وێنەکان", adv_label="ڕیکلاممان لەگەڵ بکە",
+        data_nav="داتا",
+    ),
+}
+
+LANGS_ORDER = [
+    ("en", "EN", "English"),
+    ("ar", "عربي", "العربية"),
+    ("fr", "FR", "Français"),
+    ("tr", "TR", "Türkçe"),
+    ("ckb", "کوردی", "کوردی (سۆرانی)"),
+]
+
+NET_SUBTITLES = {
+    "fr": {
+        "infinitle.com": "Portail du réseau Infinitle",
+        "dubaiite.com": "Culture & vie à Dubaï",
+        "elites.ae": "Services privés & luxe aux Émirats",
+        "internationalschools.ae": "Écoles internationales aux Émirats",
+        "gulfproperty.ae": "Immobilier dans le Golfe",
+        "finedining.ae": "Haute gastronomie aux Émirats",
+        "uaefz.ae": "Zones franches des Émirats",
+        "antiaging.ae": "Longévité & bien-être",
+        "surgeons.ae": "Chirurgie & spécialistes",
+        "oldmoney.ae": "Patrimoine & art de vivre",
+        "dubaimesh.com": "Réseaux & infrastructure Dubaï",
+        "dubaiboutiques.com": "Boutiques indépendantes à Dubaï",
+        "dubaiguidelines.com": "Règles & démarches à Dubaï",
+        "robos.ae": "Robotique aux Émirats",
+        "embodied.ae": "IA incarnée & systèmes autonomes",
+        "synth.ae": "Médias synthétiques & IA",
+        "ai1.ae": "Intelligence artificielle aux Émirats",
+        "arabcamelracing.com": "Courses de chameaux du Golfe",
+        "middleeastagent.com": "Guides vérifiés de 12 pays MENA",
+    },
+    "tr": {
+        "infinitle.com": "Infinitle ağı merkezi",
+        "dubaiite.com": "Dubai kültürü ve yaşamı",
+        "elites.ae": "BAE özel ve lüks hizmetler",
+        "internationalschools.ae": "BAE uluslararası okullar",
+        "gulfproperty.ae": "Körfez gayrimenkul rehberi",
+        "finedining.ae": "BAE fine dining rehberi",
+        "uaefz.ae": "BAE serbest bölgeleri",
+        "antiaging.ae": "Uzun yaşam ve sağlık",
+        "surgeons.ae": "Cerrahi ve uzmanlar",
+        "oldmoney.ae": "Miras ve yaşam tarzı",
+        "dubaimesh.com": "Dubai ağ ve altyapı",
+        "dubaiboutiques.com": "Dubai bağımsız butikler",
+        "dubaiguidelines.com": "Dubai kurallar ve rehberler",
+        "robos.ae": "BAE robotik rehberi",
+        "embodied.ae": "Fiziksel yapay zeka",
+        "synth.ae": "Sentetik medya ve yapay zeka",
+        "ai1.ae": "BAE yapay zeka ekosistemi",
+        "arabcamelracing.com": "Arap deve yarışları",
+        "middleeastagent.com": "12 Orta Doğu ülkesi rehberi",
+    },
+    "ckb": {
+        "infinitle.com": "ناوەندی تۆڕی Infinitle",
+        "dubaiite.com": "کولتوور و ژیانی دوبەی",
+        "elites.ae": "خزمەتگوزاری تایبەت و لوکس لە ئیمارات",
+        "internationalschools.ae": "قوتابخانە نێودەوڵەتییەکان لە ئیمارات",
+        "gulfproperty.ae": "خانووبەرە لە کەنداو",
+        "finedining.ae": "چێشتخانە بەناوبانگەکان لە ئیمارات",
+        "uaefz.ae": "ناوچە ئازادەکانی ئیمارات",
+        "antiaging.ae": "تەندروستی و درێژکردنەوەی تەمەن",
+        "surgeons.ae": "نەشتەرگەری و پسپۆڕان",
+        "oldmoney.ae": "میرات و شێوازی ژیان",
+        "dubaimesh.com": "تۆڕ و ژێرخانی دوبەی",
+        "dubaiboutiques.com": "فرۆشگا سەربەخۆکانی دوبەی",
+        "dubaiguidelines.com": "ڕێسا و ڕێنماییەکانی دوبەی",
+        "robos.ae": "ڕۆبۆتیک لە ئیمارات",
+        "embodied.ae": "زیرەکی دەستکردی جەستەیی",
+        "synth.ae": "میدیای دەستکرد و AI",
+        "ai1.ae": "زیرەکی دەستکرد لە ئیمارات",
+        "arabcamelracing.com": "پێشبڕکێی وشتر لە کەنداو",
+        "middleeastagent.com": "ڕێنمایی ١٢ وڵاتی ڕۆژهەڵاتی ناوەڕاست",
+    },
+}
+
+
+def detect_domain():
+    cname = os.path.join(ROOT, "CNAME")
+    if os.path.exists(cname):
+        d = open(cname, encoding="utf-8").read().strip().lower().replace("www.", "")
+        if d in SITES:
+            return d
+    env = os.environ.get("SITE_DOMAIN", "").strip().lower()
+    if env in SITES:
+        return env
+    raise SystemExit("Could not detect site domain from CNAME or SITE_DOMAIN")
+
+def dom_html(dom):
+    i = dom.rfind(".")
+    return E(dom[:i]) + "<wbr>" + E(dom[i:])
+
+
+TILE_BASE = "https://infinitle.com/assets/tiles/"
+
+SITE_POOLS = {
+    "dubaiite.com": [
+        "dubaiite-windtower", "dubaiite-abra", "dubaiite-motf", "dubaiite-etihad", "dubaiite-fort",
+        "dubaiite-skyline", "dubaiite-creek", "dubaiite-dhow", "dubaiite-bastakiya", "dubaiite-motf2",
+        "dxb-expo", "dxb-jumeirah-mosque", "dxb-al-fahidi", "dxb-burj-khalifa", "dxb-metro", "dxb-frame",
+    ],
+    "elites.ae": [
+        "lux-u01", "lux-u13", "lux-u12", "lux-u16", "lux-u03", "lux-u14", "lux-u04", "lux-u18",
+        "lux-u07", "lux-u09", "lux-u10", "lux-hotel-lobby", "lux-resort", "lux-u11", "lux-u08",
+        "lux-u02", "lux-u17", "lux-private-jet", "lux-yacht-dubai", "dxb-u03", "lux-u05", "lux-u06",
+        "lux-u15", "lux-u20",
+    ],
+    "oldmoney.ae": [
+        "lux-u18", "lux-u16", "lux-u17", "lux-tailoring", "lux-u15", "lux-u04", "lux-u09", "lux-u10",
+        "lux-u11", "lux-hotel-lobby", "lux-u07", "lux-u08", "lux-u03", "lux-u01", "lux-u13", "lux-u12",
+        "lux-resort", "lux-u05", "lux-u06", "lux-u20", "btq-u02", "btq-u09", "btq-u10", "btq-u12",
+    ],
+    "finedining.ae": [
+        "dine-u08", "dine-u09", "dine-u11", "dine-u15", "dine-u16", "dine-u01", "dine-u07", "dine-u06",
+        "dine-u02", "dine-u14", "dine-u12", "dine-u13", "dine-steak", "dine-arabic-feast", "dine-dessert",
+        "dine-u04", "dine-u03", "dine-coffee",
+    ],
+    "gulfproperty.ae": [
+        "prop-u01", "prop-u03", "prop-u05", "prop-u02", "prop-u04", "prop-doha", "prop-riyadh",
+        "dxb-u02", "dxb-u03", "dxb-u04", "lux-u01", "lux-u02", "lux-u04", "fz-difc", "fz-adgm", "fz-u01",
+    ],
+    "internationalschools.ae": [
+        "edu-campus", "edu-u08", "edu-u02", "edu-classroom", "edu-u01", "edu-u03", "edu-u04", "edu-u06",
+        "edu-u07", "edu-sports", "edu-u05", "edu-u09", "edu-u10", "edu-u11", "edu-u12", "edu-u13", "edu-u14",
+    ],
+    "antiaging.ae": [
+        "med-u04", "med-u07", "med-lab", "med-u06", "med-u05", "med-u08", "med-u09", "med-u10",
+        "lux-u03", "lux-u04", "lux-u05", "lux-u07", "lux-u08", "lux-u10", "lux-u11", "lux-hotel-lobby",
+        "fz-office", "fz-u02", "fz-u05", "btq-u01", "btq-u03", "btq-u10", "lux-resort", "dxb-u01",
+    ],
+    "surgeons.ae": [
+        "med-u06", "med-u09", "med-u07", "med-lab", "med-u04", "med-u05", "med-u10", "med-u08",
+        "fz-office", "fz-u01", "fz-u02", "fz-u03", "fz-u05", "lux-u03", "lux-u04", "lux-u08",
+        "lux-u10", "lux-u11", "dxb-u01", "dxb-u02", "prop-u02", "fz-adgm", "fz-difc", "lux-hotel-lobby",
+    ],
+    "robos.ae": [
+        "tech-robot-arm", "tech-u01", "tech-drone", "tech-autonomous", "tech-u03", "tech-circuit",
+        "tech-datacenter", "fz-u01", "fz-u03", "fz-u05", "dxb-u03", "dxb-u08", "edu-u06",
+    ],
+    "embodied.ae": [
+        "tech-u01", "tech-u03", "tech-robot-arm", "tech-autonomous", "tech-drone", "tech-datacenter",
+        "tech-circuit", "fz-u01", "fz-u03", "fz-u05", "dxb-u03", "dxb-u08", "edu-u06",
+    ],
+    "synth.ae": [
+        "dia-u02", "dia-ring", "dia-u01", "dia-u04", "dia-u05", "dia-u08", "dia-u03", "dia-u07", "dia-gold-souk",
+    ],
+    "ai1.ae": [
+        "tech-datacenter", "tech-circuit", "tech-u01", "tech-autonomous", "tech-robot-arm", "tech-drone",
+        "tech-u03", "fz-u01", "fz-u03", "fz-u05", "dxb-u03", "edu-u06",
+    ],
+    "arabcamelracing.com": [
+        "cam-racing", "cam-portrait", "cam-dunes", "cam-u02", "lux-resort", "dxb-al-fahidi",
+        "dxb-u05", "dxb-u06", "dxb-creek", "dxb-burj-khalifa",
+    ],
+    "uaefz.ae": [
+        "fz-difc", "fz-u01", "fz-skyscrapers", "fz-adgm", "fz-port", "fz-office", "fz-airport",
+        "fz-u02", "fz-u03", "fz-u04", "fz-u05", "prop-u02", "prop-u03", "dxb-u02", "dxb-u04",
+    ],
+    "dubaiboutiques.com": [
+        "btq-u07", "btq-u02", "btq-u03", "btq-mall-dubai", "btq-u10", "btq-u09", "btq-u12",
+        "btq-u01", "btq-u04", "btq-u05", "btq-u06", "btq-u11", "btq-u13", "btq-abaya-fabric",
+    ],
+    "dubaimesh.com": [
+        "dxb-u02", "dxb-u03", "dxb-jbr", "dxb-creek", "dxb-al-fahidi", "dxb-canal", "dxb-kite-beach",
+        "dxb-u01", "dxb-u04", "dxb-frame", "dxb-expo", "dxb-metro", "dxb-jumeirah-mosque",
+        "dxb-burj-khalifa", "dxb-u05", "dxb-u06", "dxb-u07", "dxb-u08", "dxb-u09",
+        "prop-u01", "prop-u03", "prop-u05", "fz-difc", "btq-mall-dubai",
+    ],
+    "dubaiguidelines.com": [
+        "dxb-u01", "dxb-metro", "dxb-u02", "dxb-kite-beach", "dxb-jumeirah-mosque", "dxb-al-fahidi",
+        "dxb-creek", "dxb-jbr", "dxb-frame", "dxb-canal", "dxb-expo", "dxb-burj-khalifa",
+        "dxb-u03", "dxb-u04", "dxb-u05", "dxb-u06", "dxb-u07", "dxb-u08", "dxb-u09",
+        "prop-u01", "prop-u03", "fz-difc", "fz-airport", "btq-mall-dubai",
+    ],
+}
+
+NET_SITE_PHOTO = {
+    "infinitle.com": "dxb-u03",
+    "dubaiite.com": "dubaiite-motf",
+    "internationalschools.ae": "edu-campus",
+    "gulfproperty.ae": "prop-u01",
+    "finedining.ae": "dine-u08",
+    "uaefz.ae": "fz-difc",
+    "antiaging.ae": "med-u04",
+    "surgeons.ae": "med-u06",
+    "oldmoney.ae": "lux-u18",
+    "elites.ae": "lux-u01",
+    "dubaimesh.com": "dxb-u02",
+    "dubaiboutiques.com": "btq-u07",
+    "dubaiguidelines.com": "dxb-u01",
+    "robos.ae": "tech-robot-arm",
+    "embodied.ae": "tech-u01",
+    "synth.ae": "dia-u02",
+    "ai1.ae": "tech-datacenter",
+    "arabcamelracing.com": "cam-racing",
+    "middleeastagent.com": "dxb-u03",
+}
+
+KW_PHOTOS = [
+    (("yacht", "marina", "يخت", "مارينا"), ("lux-u01", "lux-yacht-dubai", "prop-u03")),
+    (("aviation", "jet", "flight", "airport", "طيران", "مطار"), ("lux-u13", "lux-private-jet", "fz-airport")),
+    (("supercar", "car", "auto", "vehicle", "سيار"), ("lux-u12", "lux-u14", "tech-autonomous")),
+    (("watch", "horolog", "timepiece", "ساع"), ("lux-u16", "lux-u15", "lux-u20")),
+    (("tailor", "suit", "menswear", "fabric", "outfit", "style", "بدل", "أقمش"), ("lux-u18", "lux-u17", "lux-tailoring", "btq-u09")),
+    (("penthouse", "villa", "estate", "property", "عقار", "فلل"), ("prop-u01", "lux-u04", "prop-u05")),
+    (("hotel", "concierge", "resort", "hospitality", "فندق", "منتجع"), ("lux-u07", "lux-u09", "lux-hotel-lobby", "lux-resort")),
+    (("steak", "grill", "meat", "wagyu", "ستيك"), ("dine-u11", "dine-u15", "dine-steak", "dine-u12")),
+    (("coffee", "cafe", "tea", "قهو", "شاي"), ("dine-u01", "dine-u03", "dine-coffee")),
+    (("dessert", "pastry", "sweet", "حلو"), ("dine-dessert", "dine-u04", "dine-u09")),
+    (("arabic", "mezze", "emirate", "middle east", "عرب"), ("dine-arabic-feast", "dine-u01", "dine-u06")),
+    (("seafood", "oyster", "sushi", "fish", "بحر"), ("dine-u07", "dine-u14", "dine-u16")),
+    (("metro", "transit", "road", "drive", "مترو", "مرور"), ("dxb-metro", "fz-skyscrapers")),
+    (("creek", "abra", "old dubai", "خور"), ("dxb-creek", "dxb-al-fahidi")),
+    (("beach", "jbr", "palm", "coast", "شاطئ", "نخلة"), ("dxb-jbr", "dxb-kite-beach", "prop-u01")),
+    (("mosque", "ramadan", "culture", "etiquette", "heritage", "رمضان", "تراث", "ثقاف"), ("dxb-jumeirah-mosque", "dxb-al-fahidi")),
+    (("difc", "finance", "wealth", "family office", "common-law", "مالي"), ("fz-difc", "fz-u01", "fz-adgm")),
+    (("port", "warehouse", "logistic", "jebel ali", "ميناء", "مستودع"), ("fz-port", "fz-airport")),
+    (("doha", "qatar", "قطر", "الدوح"), ("prop-doha",)),
+    (("riyadh", "saudi", "السعود", "الرياض"), ("prop-riyadh",)),
+    (("abu dhabi", "أبوظبي"), ("fz-adgm", "prop-u02")),
+    (("library", "book", "مكتب"), ("edu-u02", "edu-u01", "edu-u04")),
+    (("classroom", "curriculum", "course", "فصل", "منهج"), ("edu-classroom", "edu-u03", "edu-u06")),
+    (("sport", "track", "رياض"), ("edu-sports",)),
+    (("hospital", "emergency", "surgery", "surgeon", "مستشف", "جراح"), ("med-u06", "med-u09", "med-u05")),
+    (("clinic", "dental", "procedure", "عياد", "إجراء"), ("med-u07", "med-u04", "med-lab")),
+    (("lab", "research", "مختبر", "أبحاث"), ("med-lab", "tech-datacenter")),
+    (("humanoid", "embodied", "بشر", "مجسد"), ("tech-u01", "tech-u03")),
+    (("drone", "delivery", "طائرة مسيرة", "توصيل"), ("tech-drone",)),
+    (("robot", "روبوت"), ("tech-robot-arm", "tech-u01", "tech-u03")),
+    (("model", "index", "data", "compute", "بيانات", "مؤشر"), ("tech-datacenter", "tech-circuit")),
+    (("diamond", "jewel", "ring", "gem", "ألماس", "مجوهرات"), ("dia-u02", "dia-ring", "dia-u01", "dia-u05", "dia-gold-souk")),
+    (("perfume", "oud", "fragrance", "عطر", "عود"), ("btq-u03", "btq-u01", "btq-u04", "btq-u06")),
+    (("handbag", "leather", "bag", "حقيب", "جلد"), ("btq-u02", "btq-u05")),
+    (("mall", "shopping", "مول", "تسوق"), ("btq-mall-dubai", "btq-u13")),
+    (("abaya", "modest", "fashion", "designer", "عباي", "أزياء"), ("btq-u07", "btq-u10", "btq-abaya-fabric", "btq-u12")),
+    (("camel", "race", "festival", "track", "هجن", "سباق"), ("cam-racing", "cam-portrait", "cam-u02", "cam-dunes")),
+    (("desert", "dune", "صحراء"), ("cam-dunes", "lux-resort")),
+]
+
+def pick_photo(domain, text, used):
+    pool = SITE_POOLS.get(domain) or SITE_POOLS["dubaiguidelines.com"]
+    pool_set = set(pool)
+    low = (text or "").lower()
+    # 1. Try keyword match strictly within this site's curated pool
+    for kws, slugs in KW_PHOTOS:
+        if any(k in low for k in kws):
+            for sl in slugs:
+                if sl in pool_set and sl not in used:
+                    used.add(sl)
+                    return sl
+    # 2. Next unused slug in the site's own curated pool
+    for sl in pool:
+        if sl not in used:
+            used.add(sl)
+            return sl
+    # 3. Wrap around deterministically if page has more tiles than pool
+    idx = len(used) % len(pool)
+    return pool[idx]
+
+def build_directory_photo_js(domain, lang):
+    pool = SITE_POOLS.get(domain) or SITE_POOLS["dubaiguidelines.com"]
+    import json
+    pool_js = json.dumps(pool)
+    alt_prefix = "صورة توضيحية — " if lang == "ar" else "Editorial photo — "
+    return (
+        "<script>(function(){"
+        f"var P={pool_js},B={json.dumps(TILE_BASE)},AP={json.dumps(alt_prefix)};"
+        "function dec(){"
+        "var root=document.getElementById('directory')||document.querySelector('main');"
+        "if(!root)return;"
+        "var cards=root.querySelectorAll('.card,.pcard,.gcard,.card-item,.dir-card,.venue-card,.school-card,.project-card,.clinic-card,.zone-card');"
+        "for(var i=0;i<cards.length;i++){"
+        "var el=cards[i];"
+        "if(el.querySelector('img')||el.dataset.infPhoto)continue;"
+        "el.dataset.infPhoto='1';"
+        "var h=el.querySelector('h2,h3,h4,.name,.title');"
+        "var alt=AP+(h?h.textContent.trim().slice(0,80):document.title.slice(0,60));"
+        "var sp=document.createElement('span');sp.className='card-media';"
+        "var im=document.createElement('img');im.src=B+P[i%P.length]+'.webp';im.alt=alt;im.width=600;im.height=400;im.loading='lazy';im.decoding='async';"
+        "sp.appendChild(im);el.insertBefore(sp,el.firstChild);"
+        "}}"
+        "if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',dec);}else{dec();}"
+        "setTimeout(dec,400);setTimeout(dec,1500);"
+        "var d=document.getElementById('directory');if(d&&window.MutationObserver){new MutationObserver(dec).observe(d,{childList:true,subtree:true});}"
+        "})();</script>\n"
+    )
+
+def strip_tags(s):
+    _s = html.unescape(re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", s))).strip()
+    return re.sub(r"\s+([.,;:!?])", r"\1", _s)
+
+def extract_head_seo(orig_html):
+    m = re.search(r"<head[^>]*>(.*?)</head>", orig_html, re.S | re.I)
+    if not m:
+        return ""
+    hd = m.group(1)
+    hd = re.sub(r"<meta[^>]+charset=[^>]+>", "", hd, flags=re.I)
+    hd = re.sub(r'<meta[^>]+name=["\']viewport["\'][^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r'<meta[^>]+name=["\']theme-color["\'][^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r"<title>.*?</title>", "", hd, flags=re.S | re.I)
+    hd = re.sub(r'<link[^>]+fonts\.google[^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r'<link[^>]+fonts\.gstatic[^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r'<link[^>]+rel=["\']stylesheet["\'][^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r'<link[^>]+rel=["\'](?:icon|apple-touch-icon|shortcut icon)["\'][^>]*>', "", hd, flags=re.I)
+    hd = re.sub(r"<style[^>]*>.*?</style>", "", hd, flags=re.S | re.I)
+    # Remove any stray polybeing.com entry from JSON-LD
+    hd = re.sub(r',?\s*\{\s*"@type"\s*:\s*"Organization"[^}]*polybeing\.com[^}]*\}', "", hd, flags=re.I)
+    hd = re.sub(r'\[\s*,', '[', hd)
+    return hd.strip()
+
+def extract_nav(orig_html, lang):
+    hm = re.search(r"<header[^>]*>(.*?)</header>", orig_html, re.S | re.I)
+    if not hm:
+        return []
+    links = []
+    seen = set()
+    for m in re.finditer(r'<a\s+([^>]+)>(.*?)</a>', hm.group(1), re.S | re.I):
+        attrs, inner = m.groups()
+        hm2 = re.search(r'href=["\']([^"\']+)["\']', attrs, re.I)
+        if not hm2:
+            continue
+        href = hm2.group(1).strip()
+        if "brand" in attrs.lower() or "lang" in attrs.lower() or "skip" in attrs.lower():
+            continue
+        if href in ("/", "index.html", "./", "/ar/", "ar/", "ar/index.html", "../", "../index.html", "#main"):
+            continue
+        if href.startswith("http") or href.startswith("mailto:"):
+            continue
+        label = strip_tags(inner)
+        label = re.sub(r"\s*0$", "", label).strip()  # clean Compare0 badge
+        if not label or label in ("EN", "AR", "FR", "TR", "KU", "العربية", "عربي", "English", "Français", "Türkçe", "کوردی") or len(label) > 32:
+            continue
+        if href not in seen:
+            seen.add(href)
+            links.append((label, href))
+        if len(links) >= 6:
+            break
+    return links
+
+def extract_home_tiles(orig_html, lang):
+    """Extract real category/section tiles and featured item tiles from the existing home page."""
+    main_m = re.search(r"<main[^>]*>(.*?)</main>", orig_html, re.S | re.I)
+    body = main_m.group(1) if main_m else orig_html
+    # Remove any embedded network section / footer
+    body = re.sub(r'<nav[^>]+class="[^"]*inf-net[^"]*"[^>]*>.*?</nav>', "", body, flags=re.S | re.I)
+
+    h1_m = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S | re.I)
+    h1 = strip_tags(h1_m.group(1)) if h1_m else ""
+    lead_m = re.search(r'<p[^>]+class="[^"]*(?:lead|subtitle|hero-sub|intro)[^"]*"[^>]*>(.*?)</p>', body, re.S | re.I)
+    if not lead_m:
+        # First <p> inside hero or after h1
+        hero_m = re.search(r"<h1[^>]*>.*?</h1>(.*?)</section>", body, re.S | re.I)
+        if hero_m:
+            lead_m = re.search(r"<p[^>]*>(.*?)</p>", hero_m.group(1), re.S | re.I)
+    lead = strip_tags(lead_m.group(1)) if lead_m else ""
+    if len(lead) > 260:
+        lead = lead[:257].rsplit(" ", 1)[0] + "…"
+
+    # Collect structured links/cards: <a class="tile|card|..." href="..."> or <article class="card">...<a href="...">
+    items = []
+    seen = set()
+
+    def add_item(href, title, blurb="", tag="", count=""):
+        href = href.strip()
+        if not href or href.startswith(("#", "http", "mailto:", "javascript:")):
+            return
+        if href.lower().split("#")[0].split("?")[0].lstrip("./") in ("privacy.html", "disclaimer.html", "sitemap.html", "advertise.html", "notrack/", "contact.html", "about.html") or "notrack" in href.lower():
+            return
+        title = strip_tags(title)
+        if not title or len(title) < 2 or len(title) > 95:
+            return
+        if href in seen:
+            return
+        seen.add(href)
+        blurb = strip_tags(blurb)
+        if len(blurb) > 160:
+            blurb = blurb[:157].rsplit(" ", 1)[0] + "…"
+        items.append(dict(href=href, title=title, blurb=blurb, tag=strip_tags(tag)[:36], count=strip_tags(count)[:12]))
+
+    # Pattern 1: <a ... href="..."> containing <h3> or <h2>
+    for m in re.finditer(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', body, re.S | re.I):
+        href, inner = m.groups()
+        hm = re.search(r"<h[234][^>]*>(.*?)</h[234]>", inner, re.S | re.I)
+        if hm:
+            pm = re.search(r"<p[^>]*>(.*?)</p>", inner, re.S | re.I)
+            sm = re.search(r"<small[^>]*>(.*?)</small>", inner, re.S | re.I)
+            cm = re.search(r'class="[^"]*count[^"]*"[^>]*>(.*?)<', inner, re.S | re.I)
+            add_item(href, hm.group(1), (pm.group(1) if pm else (sm.group(1) if sm else "")), "", cm.group(1) if cm else "")
+
+    # Pattern 2a: <article ...>...</article> (safe against nested divs)
+    for m in re.finditer(r'<article\b[^>]*>(.*?)</article>', body, re.S | re.I):
+        inner = m.group(1)
+        am = re.search(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', inner, re.S | re.I)
+        if not am:
+            continue
+        href = am.group(1)
+        hm = re.search(r"<h[234][^>]*>(.*?)</h[234]>", inner, re.S | re.I)
+        title = hm.group(1) if hm else am.group(2)
+        pm = re.search(r"<p[^>]*>(.*?)</p>", inner, re.S | re.I)
+        tm = re.search(r'class="[^"]*(?:tag|badge|pill|eyebrow|cat)[^"]*"[^>]*>(.*?)<', inner, re.S | re.I)
+        add_item(href, title, pm.group(1) if pm else "", tm.group(1) if tm else "")
+
+    # Pattern 2b: directory filter links like index.html?emirate=...#directory or index.html?country=...
+    for m in re.finditer(r'<a\s+[^>]*href=["\'](index\.html\?[^"\']+)["\'][^>]*>(.*?)</a>', body, re.S | re.I):
+        href, inner = m.groups()
+        hm = re.search(r"<h[234][^>]*>(.*?)</h[234]>", inner, re.S | re.I)
+        sm = re.search(r"<strong[^>]*>(.*?)</strong>", inner, re.S | re.I)
+        title = hm.group(1) if hm else (sm.group(1) if sm else inner)
+        pm = re.search(r"<p[^>]*>(.*?)</p>", inner, re.S | re.I)
+        add_item(href, title, pm.group(1) if pm else "")
+
+    # Pattern 2c: <div|li class="...card|tile...">
+    for m in re.finditer(r'<(?:div|li)[^>]+class="[^"]*(?:card|tile|item|box|cat|sector|cluster|feature|guide|entry)[^"]*"[^>]*>(.*?)</(?:div|li)>', body, re.S | re.I):
+        inner = m.group(1)
+        am = re.search(r'<a\s+[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', inner, re.S | re.I)
+        if not am:
+            continue
+        href = am.group(1)
+        hm = re.search(r"<h[234][^>]*>(.*?)</h[234]>", inner, re.S | re.I)
+        title = hm.group(1) if hm else am.group(2)
+        pm = re.search(r"<p[^>]*>(.*?)</p>", inner, re.S | re.I)
+        tm = re.search(r'class="[^"]*(?:tag|badge|pill|eyebrow|cat)[^"]*"[^>]*>(.*?)<', inner, re.S | re.I)
+        add_item(href, title, pm.group(1) if pm else "", tm.group(1) if tm else "")
+
+    # Fallback: any internal .html links in main if fewer than 4 items
+    if len(items) < 6:
+        for m in re.finditer(r'<a\s+[^>]*href=["\']([^"\']+\.html[^"\']*)["\'][^>]*>(.*?)</a>', orig_html, re.S | re.I):
+            if m.group(1) not in ("index.html", "ar/index.html"):
+                add_item(m.group(1), m.group(2))
+
+    # Split into categories and featured/items without dropping any items (up to 24)
+    if len(items) >= 10:
+        cats = [x for x in items if x["href"].endswith("/index.html") or "/" not in x["href"]][:16]
+        if len(cats) < 4:
+            cats = items[:6]
+        cat_hrefs = {x["href"] for x in cats}
+        feats = [x for x in items if x["href"] not in cat_hrefs][:24]
+    elif len(items) >= 4:
+        cats = items if len(items) <= 6 else items[:6]
+        feats = [] if len(items) <= 6 else items[6:24]
+    else:
+        cats = items
+        feats = []
+
+    return h1, lead, cats, feats
+
+def strip_lang_prefix(rel_path):
+    for lp in ("ar/", "fr/", "tr/", "ckb/"):
+        if rel_path.startswith(lp):
+            return rel_path[len(lp):]
+    return rel_path
+
+def lang_url_for(rel_path, target_lang):
+    sub = strip_lang_prefix(rel_path)
+    sub_url = "" if sub == "index.html" else sub
+    if target_lang == "en":
+        if os.path.exists(os.path.join(ROOT, sub)):
+            return "/" + sub_url
+        return "/"
+    cand = f"{target_lang}/{sub}"
+    if os.path.exists(os.path.join(ROOT, cand)):
+        return f"/{target_lang}/" + sub_url
+    return f"/{target_lang}/"
+
+def build_hreflang_tags(domain, rel_path):
+    sub = strip_lang_prefix(rel_path)
+    sub_url = "" if sub == "index.html" else sub
+    tags = []
+    for lc, _, _ in LANGS_ORDER:
+        href = f"https://{domain}/" + ("" if lc == "en" else f"{lc}/") + sub_url
+        if lc == "en" or os.path.exists(os.path.join(ROOT, f"{lc}/{sub}")):
+            tags.append(f'<link rel="alternate" hreflang="{lc}" href="{href}">')
+    tags.append(f'<link rel="alternate" hreflang="x-default" href="https://{domain}/{sub_url}">')
+    return "\n".join(tags)
+
+def build_head(domain, cfg, lang, depth_root, title, seo_extra, rel_path="index.html"):
+    t = UI[lang]
+    r = "../" * depth_root
+    tokens = f":root{{--accent:{cfg['accent']};--accent-ink:{cfg['ink']};--accent-soft:{cfg['soft']}}}"
+    seo_clean = re.sub(r'<link[^>]+rel=["\']alternate["\'][^>]+hreflang=[^>]*>\s*', "", seo_extra, flags=re.I)
+    seo_clean = re.sub(r'<script[^>]*infinitle-agent-widget[^>]*>.*?</script>\s*', "", seo_clean, flags=re.I | re.S)
+    seo_clean = re.sub(r'<link[^>]*infinitle-agent-widget[^>]*>\s*', "", seo_clean, flags=re.I)
+    sub = strip_lang_prefix(rel_path)
+    sub_url = "" if sub == "index.html" else sub
+    canon_url = f"https://{domain}/" + ("" if lang == "en" else f"{lang}/") + sub_url
+    seo_clean = re.sub(r'<link[^>]+rel=["\']canonical["\'][^>]*>', f'<link rel="canonical" href="{canon_url}">', seo_clean, flags=re.I)
+    seo_clean = re.sub(r'<meta[^>]+property=["\']og:url["\'][^>]*>', f'<meta property="og:url" content="{canon_url}">', seo_clean, flags=re.I)
+    hreflangs = build_hreflang_tags(domain, rel_path)
+    font_html = (
+        '<link rel="preconnect" href="https://fonts.googleapis.com">\n'
+        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>\n'
+        '<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">\n'
         if lang in ("ar", "ckb") else ""
     )
     return (
